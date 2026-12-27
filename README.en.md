@@ -10,7 +10,7 @@ Slide between two images, compare the same pixel under two loupes and highlight 
 
 1. Try the built-in landscape. Drag the divider, then enable 双放大镜 to sample the same coordinate in both images.
 2. Drop two PNG, JPEG or WebP files. Press 1–4 to switch between wipe, blend, difference and blink. In blend mode use Shift + arrow keys to align B.
-3. In difference mode, lower the threshold to reveal smaller changes. A pixel counts when any RGB channel differs by more than the threshold.
+3. In difference mode, lower the threshold to reveal smaller changes. A pixel counts when any RGB channel differs by more than the threshold. Press D or enable the dual loupe to locate the first changed pixel in row order. At native size the viewport scrolls to the change.
 
 Images are centered at native size over white. Compression and color management can affect the count. Maximum 32 MB per file and 12.5 million pixels on the combined canvas. Run the HTML locally, or use macOS 14+ on Apple Silicon or Windows x64 with WebView2.
 

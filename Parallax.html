@@ -64,7 +64,7 @@ dialog{max-width:min(510px,94vw);padding:32px;background:#242528;border:1px soli
 <dialog id="guide"><h2>把两个版本放在一起看。</h2>
 <p>同时拖进两张图，或按顺序粘贴。点底部 A 或 B 单独替换。原图按像素居中对齐，不拉伸。透明像素在白底上比较。</p>
 <p>在图上左右拖动，或按 ← → 调整分割线。「叠加」可让两张图半透明重合。按住空格切到另一张，松开恢复。按 1 到 4 更换模式。</p>
-<p>按住 Shift 用方向键移动 B，每次 1 像素；再加 Alt 每次移动 10 像素。移动后超出画布的部分会裁切。「复位」恢复居中。双放大镜显示同一位置的两组颜色。</p>
+<p>按住 Shift 用方向键移动 B，每次 1 像素；再加 Alt 每次移动 10 像素。移动后超出画布的部分会裁切。「复位」恢复居中。双放大镜显示同一位置的两组颜色。在差异模式下开启放大镜或按 D 可定位首个差异像素。</p>
 <p>「差异」用橙色显示任一 RGB 通道绝对差超过阈值的像素。越亮表示差异越大。导出保存当前画布，包含分割线或差异标记，不含操作控件、放大镜和文件名。</p>
 <form method="dialog"><button class="pale">知道了</button></form></dialog>
 <script>
@@ -117,11 +117,12 @@ function align(){
 }
 function difference(A,B,k){
  const w=A.width,h=A.height,layer=canvas(w,h),g=layer.getContext('2d')
- let count=0
+ let count=0,first=null
  for(let y=0;y<h;y+=128){const n=Math.min(h-y,128),a=A.getContext('2d').getImageData(0,y,w,n),b=B.getContext('2d').getImageData(0,y,w,n).data,v=a.data
   for(let i=0;i<v.length;i+=4){
    let d=Math.max(Math.abs(v[i]-b[i]),Math.abs(v[i+1]-b[i+1]),Math.abs(v[i+2]-b[i+2]))
    if(d>k){
+    if(!count)first=[(i/4)%w,y+Math.floor(i/4/w)]
     const f=Math.min(1,.44+(d-k)/275)
     v[i]=255*f;v[i+1]=117*f;v[i+2]=51*f;count++
    }
@@ -129,7 +130,7 @@ function difference(A,B,k){
   }
   g.putImageData(a,0,y)
  }
- return {layer,count,threshold:k}
+ return {layer,count,first,threshold:k}
 }
 function render(){
  const ok=!!images[1];frame.hidden=!images[0];$('start').hidden=!!images[0];$('save').disabled=!ok||busy
@@ -153,7 +154,7 @@ function render(){
   $('param').textContent='B 的不透明度';$('level').max=100;$('level').value=alpha;$('value').textContent=alpha+'%'
  }else{
   if(!cache||cache.threshold!==threshold){clearCache();cache=difference(planes[0],planes[1],threshold)}
-  g.drawImage(cache.layer,0,0);label+=cache.count.toLocaleString()+' 个像素不同  ·  '+(cache.count*100/(w*h)).toFixed(3)+'%  ·  橙色表示差异'
+  g.drawImage(cache.layer,0,0);label+=cache.count.toLocaleString()+' 个像素不同  ·  '+(cache.count*100/(w*h)).toFixed(3)+'%  ·  橙色表示差异'+(cache.count?' · 按 D 定位':'')
   $('param').textContent='阈值';$('level').max=255;$('level').value=threshold;$('value').textContent=threshold
  }
  $('caption').textContent=label
@@ -178,6 +179,7 @@ function install(next,isDemo=false){
  moving=false
  const w=Math.max(...next.map(i=>i?.width||0)),h=Math.max(...next.map(i=>i?.height||0))
  if(w*h>12500000||Math.max(w,h)>12000)throw Error('画布超过限制，请换小一些的图')
+ version++
  images.forEach(i=>{if(i&&!next.includes(i))i.close?.()});images=next;demo=isDemo;mode='split';reset()
 }
 function showDemo(){if(busy)return;install([landscape(false),landscape(true)],true)}
@@ -200,11 +202,32 @@ async function load(list,n=-1){
 }
 $('pick').onchange=e=>{load([...e.target.files],slot);e.target.value=''}
 $('source').onclick=$('start').onclick=()=>choose(-1);$('picA').onclick=()=>choose(0);$('picB').onclick=()=>choose(1)
-$('clear').onclick=()=>{version++;install([null,null]);lens.getContext('2d').clearRect(0,0,464,296)}
+$('clear').onclick=()=>{install([null,null]);lens.getContext('2d').clearRect(0,0,464,296)}
 $('demo').onclick=showDemo;$('help').onclick=()=>$('guide').showModal()
 $('swap').onclick=()=>{images.reverse();demo=false;dx=-dx;dy=-dy;align();render()}
 $('reset').onclick=reset
-$('lens').onclick=()=>{zoomLens=!zoomLens;focusPoint=[pic.width>>1,pic.height>>1];render()}
+function locateDifference(openLens=false){
+ // Flush pending threshold or alignment changes before using the scan result.
+ if(pressed)return
+ if(!cache||cache.threshold!==threshold)render()
+ if(!cache?.first){
+  if(openLens){zoomLens=true;focusPoint=[pic.width>>1,pic.height>>1];render()}
+  notice('当前阈值下没有差异');return
+ }
+ zoomLens=true
+ focusPoint=cache.first.slice()
+ if(full){
+  const frameBox=frame.getBoundingClientRect(),view=stage.getBoundingClientRect()
+  stage.scrollLeft+=frameBox.left-view.left+focusPoint[0]-stage.clientWidth/2
+  stage.scrollTop+=frameBox.top-view.top+focusPoint[1]-stage.clientHeight/2
+ }
+ render()
+ notice('首个差异像素  ('+focusPoint.join(', ')+')')
+}
+$('lens').onclick=()=>{
+ if(!zoomLens&&mode==='delta'&&!pressed){locateDifference(true);return}
+ zoomLens=!zoomLens;focusPoint=[pic.width>>1,pic.height>>1];render()
+}
 $('zoom').onclick=()=>{full=!full;fit();stage.scrollLeft=(stage.scrollWidth-stage.clientWidth)/2;stage.scrollTop=(stage.scrollHeight-stage.clientHeight)/2}
 for(const name of modes)$(name).onclick=()=>{mode=name;active=0;render()}
 $('level').oninput=e=>{if(mode==='blend')alpha=+e.target.value;else threshold=+e.target.value;schedule()}
@@ -221,9 +244,10 @@ frame.onpointermove=move;frame.onpointerup=e=>{move(e);moving=false};frame.onlos
 stage.onscroll=()=>{if(zoomLens&&focusPoint)inspect(...focusPoint)};window.onresize=fit
 window.onkeydown=e=>{
  if(busy||!images[1]||$('guide').open||e.metaKey||e.ctrlKey)return
+ if(e.code==='KeyD'&&mode==='delta'&&!e.altKey){e.preventDefault();if(!e.repeat)locateDifference();return}
  if(e.code==='Space'&&!(e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))){e.preventDefault();if(!pressed){pressed=true;render()}return}
  if('1234'.includes(e.key)&&e.key.length===1){$(modes[parseInt(e.key)-1]).click();return}
- if(!e.key.startsWith('Arrow')||e.target===$('level'))return
+ if(!e.key.startsWith('Arrow')||(!e.shiftKey&&e.target===$('level')))return
  const x=(e.key==='ArrowRight')-(e.key==='ArrowLeft'),y=(e.key==='ArrowDown')-(e.key==='ArrowUp')
  if(e.shiftKey){let k=e.altKey?10:1;dx=clamp(dx+x*k,-pic.width,pic.width);dy=clamp(dy+y*k,-pic.height,pic.height);align()}
  else if(mode==='split')cut=clamp(cut+x*.01,0,1)
@@ -250,7 +274,7 @@ $('save').onclick=()=>{
  if(version!==stamp)return
  if(!blob){notice('图片太大，导出失败');return}
  if(window.webkit?.messageHandlers?.savePNG||window.chrome?.webview){
- const reader=new FileReader();reader.onload=()=>{const data=reader.result.split(',')[1]
+ const reader=new FileReader();reader.onload=()=>{if(version!==stamp)return;const data=reader.result.split(',')[1]
  if(window.webkit?.messageHandlers?.savePNG)window.webkit.messageHandlers.savePNG.postMessage(data)
  else window.chrome.webview.postMessage(data)}
  reader.readAsDataURL(blob);return}
