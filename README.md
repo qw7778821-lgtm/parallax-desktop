@@ -1,10 +1,12 @@
-![比照 · 同一幅山水的清晨与黄昏](cover.jpg)
-
 # Parallax · 比照
 
-想看两次修图差在哪儿，或者新版本里有哪个按钮挪了一像素？把两张截图放在同一块画布上，拖动分割线，再用双放大镜核对同一坐标。
+同一张图改了哪里？拖动中线看两版，再用双放大镜和差异热图找到具体像素。
 
-**[下载最新版](https://github.com/qw7778821-lgtm/parallax-desktop/releases/latest)**　·　[MIT](LICENSE)
+Slide between two images, compare the same pixel under two loupes and highlight differences. [English →](README.en.md)
+
+**[在线试用](https://qw7778821-lgtm.github.io/Parallax.html)**　·　[Mac · Apple Silicon](https://github.com/qw7778821-lgtm/parallax-desktop/releases/latest/download/Parallax-Mac-arm64.zip)　·　[Windows x64](https://github.com/qw7778821-lgtm/parallax-desktop/releases/latest/download/Parallax.exe)　·　[HTML](https://github.com/qw7778821-lgtm/parallax-desktop/releases/latest/download/Parallax.html)
+
+[![同一张图改了哪里？拖动中线看两版，再用双放大镜和差异热图找到具体像素。](demo.gif)](https://qw7778821-lgtm.github.io/Parallax.html)
 
 ## 先玩一遍
 
@@ -38,3 +40,9 @@ Parallax is an offline comparison desk with a wipe slider, blend, difference map
 - Canvas · Node and @napi-rs/canvas, `node verify.cjs`. Run `node icon.cjs` to regenerate both icons.
 
 [Pixelmatch](https://github.com/mapbox/pixelmatch) was an inspiration for comparing screenshots. This app implements its own simple RGB threshold and does not use Pixelmatch's algorithm or source.
+
+如果你用它找到了容易漏看的改动，欢迎点 Star。
+
+---
+
+[Silk Web](https://github.com/qw7778821-lgtm/silk-web)　·　[Veil · 隐墨](https://github.com/qw7778821-lgtm/veil-desktop)　·　[QW Studio](https://qw7778821-lgtm.github.io/)　·　[MIT](LICENSE)
